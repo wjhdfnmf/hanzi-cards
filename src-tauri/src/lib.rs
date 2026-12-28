@@ -21,6 +21,7 @@ mod kokoro;
 mod input;
 mod models;
 mod net;
+mod pictures;
 mod pinyin;
 mod pleco;
 mod scheduler;
@@ -321,6 +322,10 @@ pub fn run() {
             commands::font_download,
             commands::font_delete,
             commands::font_data,
+            commands::pictures_status,
+            commands::pictures_import,
+            commands::pictures_remove,
+            commands::picture_data,
         ])
         .build(tauri::generate_context!())
         .expect("error while running Hanzi Cards")

@@ -5,7 +5,7 @@
   import { getVersion } from "@tauri-apps/api/app";
   import type { StoryAudioUsage } from "../lib/api";
   import { bulk, countAll, makeAll, stopAll, keepCountFor, costOf, pricePerMillion } from "../lib/storyAudio.svelte";
-  import { api, errorText, type AiSpending, type DataContents, type DataFile, type DataInfo, type DbKind, type DictStatus, type KeyStatus, type SpeechStatus, type WhisperDeviceInfo, type WhisperModel } from "../lib/api";
+  import { api, errorText, type AiSpending, type DataContents, type DataFile, type DataInfo, type DbKind, type DictStatus, type KeyStatus, type PicturesStatus, type SpeechStatus, type WhisperDeviceInfo, type WhisperModel } from "../lib/api";
   import { recordUtterance } from "../lib/mic";
   import PitchCalibration from "../components/PitchCalibration.svelte";
   import { showToast } from "../lib/toast.svelte";
@@ -61,6 +61,42 @@
       await saveSetting("readingFont", key);
     } catch (e) {
       showToast(errorText(e), "err");
+    }
+  }
+
+  // Pictures for the cards, added from a pack (a .zip file).
+  let pictures = $state<PicturesStatus | null>(null);
+  let picturesBusy = $state(false);
+  const countPictures = async () => (pictures = await api.picturesStatus().catch(() => null));
+  onMount(() => void countPictures());
+
+  async function addPictures() {
+    try {
+      const path = await open({ multiple: false, filters: [{ name: t("settings.picturePack"), extensions: ["zip"] }] });
+      if (typeof path !== "string") return;
+      picturesBusy = true;
+      const n = await api.picturesImport(path);
+      // the first pictures: added to be seen
+      if (!pictures?.count && settings.pictures === "off") await saveSetting("pictures", "answer");
+      await countPictures();
+      showToast(t("settings.pictureAdded", { n: fmtNum(n) }));
+    } catch (e) {
+      showToast(errorText(e), "err");
+    } finally {
+      picturesBusy = false;
+    }
+  }
+
+  async function dropPictures() {
+    if (!(await ask(t("settings.pictureRemoveAsk"), { kind: "warning" }))) return;
+    picturesBusy = true;
+    try {
+      await api.picturesRemove();
+      await countPictures();
+    } catch (e) {
+      showToast(errorText(e), "err");
+    } finally {
+      picturesBusy = false;
     }
   }
 
@@ -1156,6 +1192,32 @@
         onchange={(e) => saveSetting("oneDirectionPerSession", e.currentTarget.checked)}
       />
     </label>
+    <label class="row">
+      <span>
+        {t("settings.pictures")}
+        <small class="faint block">{t("settings.picturesHint")}</small>
+      </span>
+      <select value={settings.pictures} onchange={(e) => saveSetting("pictures", e.currentTarget.value)}>
+        <option value="off">{t("settings.picturesOff")}</option>
+        <option value="answer">{t("settings.picturesAnswer")}</option>
+      </select>
+    </label>
+    <div class="row">
+      <span>
+        {t("settings.picturePack")}
+        <small class="faint block">
+          {pictures?.count
+            ? t("settings.picturePackHas", { n: fmtNum(pictures.count), mb: (pictures.bytes / 1e6).toFixed(1) })
+            : t("settings.picturePackNone")}
+        </small>
+      </span>
+      <span class="btns">
+        {#if pictures?.count}
+          <button class="btn ghost small" disabled={picturesBusy} onclick={dropPictures}>{t("settings.pictureRemove")}</button>
+        {/if}
+        <button class="btn small" disabled={picturesBusy} onclick={addPictures}>{t("settings.pictureAdd")}</button>
+      </span>
+    </div>
   </section>
 
 
@@ -3010,5 +3072,10 @@
   }
   .voice-pick input[type="search"] {
     width: 100%;
+  }
+  .btns {
+    display: flex;
+    flex-shrink: 0;
+    gap: 8px;
   }
 </style>

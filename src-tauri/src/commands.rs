@@ -3,7 +3,7 @@
 use crate::error::{AppError, AppResult};
 use crate::models::*;
 use crate::stats::Stats;
-use crate::{billing, cards, data, db, decks, dictionary, fonts, pleco, speech, stats, stories, study, whisper, AppState};
+use crate::{billing, cards, data, db, decks, dictionary, fonts, pictures, pleco, speech, stats, stories, study, whisper, AppState};
 #[cfg(not(appstore))]
 use crate::{ai, calibration, pinyin, story_audio, tone_check, tones, tutor};
 use rusqlite::Connection;
@@ -1405,7 +1405,6 @@ fn check_parts(parts: &[String]) -> AppResult<()> {
 }
 
 /// Network and keychain work, off the main thread.
-#[cfg(not(appstore))]
 async fn off_thread<T: Send + 'static>(f: impl FnOnce() -> AppResult<T> + Send + 'static) -> AppResult<T> {
     tauri::async_runtime::spawn_blocking(f).await.map_err(|e| AppError::msg(e.to_string()))?
 }
@@ -1739,4 +1738,33 @@ pub async fn font_data(app: AppHandle, key: String) -> AppResult<tauri::ipc::Res
         .await
         .map_err(|e| AppError::msg(e.to_string()))??;
     Ok(tauri::ipc::Response::new(bytes))
+}
+
+// ---------- pictures for the cards (Settings › Studying) ----------
+
+#[tauri::command]
+pub async fn pictures_status(app: AppHandle) -> AppResult<pictures::Status> {
+    let dir = app_data(&app)?;
+    off_thread(move || pictures::status(&dir)).await
+}
+
+/// Add a picture pack the learner chose; returns how many pictures it had.
+#[tauri::command]
+pub async fn pictures_import(app: AppHandle, path: String) -> AppResult<usize> {
+    let dir = app_data(&app)?;
+    off_thread(move || pictures::import(&dir, &PathBuf::from(path))).await
+}
+
+#[tauri::command]
+pub async fn pictures_remove(app: AppHandle) -> AppResult<()> {
+    let dir = app_data(&app)?;
+    off_thread(move || pictures::remove(&dir)).await
+}
+
+/// A word's picture, as a WebP file's bytes (none at all when it has no picture).
+#[tauri::command]
+pub async fn picture_data(app: AppHandle, hanzi: String, pinyin: String) -> AppResult<tauri::ipc::Response> {
+    let dir = app_data(&app)?;
+    let bytes = off_thread(move || pictures::read(&dir, &hanzi, &pinyin)).await?;
+    Ok(tauri::ipc::Response::new(bytes.unwrap_or_default()))
 }

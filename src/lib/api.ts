@@ -603,6 +603,12 @@ export interface StoryImport {
   skipped: number;
 }
 
+/** The pictures for cards that are on this device. */
+export interface PicturesStatus {
+  count: number;
+  bytes: number;
+}
+
 /** A free font the app can download for the Reading page. */
 export interface FontFile {
   key: string;
@@ -832,6 +838,13 @@ export const api = {
   fontDelete: (key: string) => invoke<void>("font_delete", { key }),
   /** A downloaded font file's bytes. */
   fontData: (key: string) => invoke<ArrayBuffer>("font_data", { key }),
+
+  picturesStatus: () => invoke<PicturesStatus>("pictures_status"),
+  /** Add a picture pack (.zip); returns how many pictures it had. */
+  picturesImport: (path: string) => invoke<number>("pictures_import", { path }),
+  picturesRemove: () => invoke<void>("pictures_remove"),
+  /** A word's picture (WebP); empty when it has none. */
+  pictureData: (hanzi: string, pinyin: string) => invoke<ArrayBuffer>("picture_data", { hanzi, pinyin }),
 };
 
 /** Keeping devices the same (lib/sync.svelte.ts). */

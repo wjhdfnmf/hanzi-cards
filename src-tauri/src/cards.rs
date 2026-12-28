@@ -169,13 +169,16 @@ pub fn list_cards(conn: &Connection, deck_id: Option<i64>, search: &str) -> AppR
 /// What makes two cards copies of one another: the same characters, the same pinyin (however
 /// it is spaced or capitalised) and the same meaning. Notes, tags and deck may differ.
 fn copy_key(c: &Card) -> (String, String, String) {
-    let pinyin = c
-        .pinyin
+    (c.hanzi.trim().to_string(), pinyin_key(&c.pinyin), c.meaning.trim().to_string())
+}
+
+/// Pinyin for comparing: however it is spaced or capitalised, the same reading is the same.
+pub fn pinyin_key(pinyin: &str) -> String {
+    pinyin
         .chars()
         .filter(|ch| !ch.is_whitespace() && !matches!(ch, '\'' | '\u{2019}' | '-' | '\u{b7}'))
         .flat_map(char::to_lowercase)
-        .collect();
-    (c.hanzi.trim().to_string(), pinyin, c.meaning.trim().to_string())
+        .collect()
 }
 
 /// `list_cards` for reading: a word that is in several decks with the same pinyin and meaning

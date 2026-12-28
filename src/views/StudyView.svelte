@@ -352,6 +352,25 @@
     }
   }
 
+  // The current word's picture (Settings › Studying), fetched with the question so that it is
+  // there the moment the answer is shown.
+  let picture = $state("");
+  let pictureFor = 0;
+  async function loadPicture(item: StudyItem | undefined) {
+    const mine = ++pictureFor;
+    if (picture) URL.revokeObjectURL(picture);
+    picture = "";
+    if (!item || settings.pictures === "off") return;
+    try {
+      const data = await api.pictureData(item.card.hanzi, item.card.pinyin);
+      // (the next card may be up by now)
+      if (mine === pictureFor && data.byteLength) picture = URL.createObjectURL(new Blob([data], { type: "image/webp" }));
+    } catch {
+      /* a card without its picture is still a card */
+    }
+  }
+  onMount(() => () => void loadPicture(undefined));
+
   async function show() {
     revealed = false;
     previews = [];
@@ -360,6 +379,7 @@
     suggested = null;
     attempts = 0;
     const item = queue[0];
+    void loadPicture(item);
     if (!item) {
       phase = "done";
       return;
@@ -803,6 +823,7 @@
 
         {#if revealed}
           <div class="back">
+            {#if picture}<img class="picture" src={picture} alt={t("study.picture")} />{/if}
             {#if dir !== "recognition" && dir !== "read_aloud" && dir !== "say_meaning"}
               <Hanzi hanzi={c.hanzi} pinyin={c.pinyin} define size={c.hanzi.length > 4 ? 48 : 72} />
             {/if}
@@ -1159,6 +1180,14 @@
     padding-top: 16px;
     border-top: 1px solid var(--border);
     width: 100%;
+  }
+  /* (a set size, so the words under it don't move when it appears; smaller in a low window, to leave room for the words and buttons) */
+  .picture {
+    width: clamp(130px, 28vh, 220px);
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
   }
   .py-line {
     display: flex;

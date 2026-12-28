@@ -110,6 +110,8 @@ is built with Xcode and put on your own phone ([docs/building-for-iphone.md](doc
   speaker buttons are switched off and say why. The options that were weighed are in
   [docs/tts-options.md](docs/tts-options.md)
 - **Tone colours** for characters and pinyin
+- **Pictures** (off by default): a picture of the word with its answer, from a picture pack added in
+  Settings › Studying. How packs are made is in [docs/pictures.md](docs/pictures.md)
 
 ### Reading and the dictionary
 

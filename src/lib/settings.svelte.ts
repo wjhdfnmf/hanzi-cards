@@ -34,6 +34,8 @@ export const settings = $state({
   /** Order new words are introduced: "hsk" (HSK1 first, then deck order), "deck", "random". */
   newOrder: "hsk",
   toneColors: true,
+  /** The word's picture while studying: "off", or "answer" (shown with the answer). */
+  pictures: "off",
   /** Tag new cards with their HSK level (2026 syllabus). */
   hskAutotag: true,
   speechRate: 0.9,
@@ -97,6 +99,7 @@ const KEYS: Record<string, keyof typeof settings> = {
   leech_lapses: "leechLapses",
   new_order: "newOrder",
   tone_colors: "toneColors",
+  pictures: "pictures",
   hsk_autotag: "hskAutotag",
   speech_rate: "speechRate",
   speech_volume: "speechVolume",
